@@ -86,10 +86,42 @@ One of the coolest things about Couchbase Mobile and the Sync Gateway, is how it
 
 Sync functions are written in JavaScript, and do three things. First of all, they can validate updates, rejecting documents that don't meet certain criteria. Secondly, they can tag individual documents with channels that they belong to. In the example app, the `channel_id` field we described above, is used by the sync function to derive actual channel names. Thirdly, they can grant access to a channel to individual users, or groups of users.
 
-The reason this is all done with a function, instead of with a hard-coded schema on the documents themselves, is flexibility. By giving developers a place to adapt to real-world data, and map it to these three kinds of results, we think we've come up with a system that will get the job done for a wide variety of multi-user interactive data applications. We're also proud of it, because at least with the apps we've tried, it offers a 10x reduction in lines of code to describe backend logic. Ten times less code means less places for bugs to hide, and overall quicker development. We know that mobile app developers want to spend their time thinking about code that runs on mobile devices -- the backend is just there to support that. So hopefully the sync function is all the backend you need. We also have APIs for apps that need more flexibility in data routing and access control, but we hope you can get the job done with a short sync function. Here's the function for CouchChat:
+The reason this is all done with a function, instead of with a hard-coded schema on the documents themselves, is flexibility. By giving developers a place to adapt to real-world data, and map it to these three kinds of results, we think we've come up with a system that will get the job done for a wide variety of multi-user interactive data applications. We're also proud of it, because at least with the apps we've tried, it offers a 10x reduction in lines of code to describe backend logic. Ten times less code means less places for bugs to hide, and overall quicker development. We know that mobile app developers want to spend their time thinking about code that runs on mobile devices -- the backend is just there to support that. So hopefully the sync function is all the backend you need. We also have APIs for apps that need more flexibility in data routing and access control, but we hope you can get the job done with a short sync function. Here's (a cleaned-up version of) the [sync function from CouchChat](https://github.com/couchbaselabs/CouchChat-iOS/blob/master/sync-gateway-config.json#L11):
 
 ```javascript
-
+function(doc, oldDoc, userCtx, secObj) {
+  if (doc.channel_id) {
+    if (doc.type == "chat" && doc.author != userCtx.name) {
+      throw({unauthorized: "you can only sync messages you wrote"});
+    }
+    // doc belongs to a channel, sync it on the channel
+    channel("ch-"+doc.channel_id);
+    // this document describes a channel
+    if (doc.channel_id == doc._id) {
+      // magic document, treat it carefully
+      if (oldDoc && oldDoc.owners.indexOf(userCtx.name) == -1) {
+        throw({unauthorized:"you are not a channel owner"});
+      }
+      if (!Array.isArray(doc.owners)) {
+        throw({forbidden : "owners must be an array"})
+      }
+      // grants access to the channel to all members and owners
+      var members = [];
+      if (Array.isArray(doc.members)) {
+        members = doc.members;
+      }
+      var them = doc.owners.concat(members);
+      access(them, "ch-"+doc._id);
+    }
+  }
+  if (doc.type == "profile") {
+    channel("profiles");
+    var user = doc._id.substring(doc._id.indexOf(":")+1);
+    if (userCtx.name != user) {
+      throw({unauthorized : "you can only edit your own profile, "+userCtx.name});
+    }
+    access(user, "profiles");
+  }
+}
 ```
-
 
