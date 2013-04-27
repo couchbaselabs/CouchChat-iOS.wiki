@@ -2,8 +2,8 @@ Couchbase Lite was designed to simplify data management for multi-user interacti
 
 This article is a tour of the CouchChat application for Couchbase Lite. We'll focus on the native iPhone version, but also take a quick look at the HTML5 PhoneGap version of it as well. CouchChat is a basic group messaging app with photos. Users can create "chat rooms" and invite other users to it. Once in a room, users can send messages and pictures, and see all the other messages and pictures in that room. The native and PhoneGap versions of the application interact with the same dataset, so it doesn't matter which platform users have.
 
-![Native Chat Room](http://jchris.ic.ht/files/wiki-images/native-room.png)
-![PhoneGap Chat Room](http://jchris.ic.ht/files/wiki-images/html5-room.png)
+<img src="http://jchris.ic.ht/files/wiki-images/native-room.png" width="320px" alt="Native Chat Room">
+<img src="http://jchris.ic.ht/files/wiki-images/html5-room.png" width="320px" alt="PhoneGap Chat Room">
 
 If you want to run it yourself, follow [the CouchChat-iOS README](https://github.com/couchbaselabs/CouchChat-iOS) or [these instructions on building a PhoneGap container](https://github.com/couchbaselabs/LiteGap/wiki/Building-a-PhoneGap-Couchbase-Lite-Container) and [CouchChat-PhoneGap](https://github.com/couchbaselabs/CouchChat-PhoneGap). This article should be helpful even if you aren't hacking along at home, but it will be more fun if you at least clone a repo and check out the code.
 
@@ -17,7 +17,7 @@ There are three kinds of documents stored by the application: user `profile`s, c
 
 In our app, the user profile documents serve two purposes. The first is as part of the end-user experience. Profile documents for all users are synchronized down to all users's devices, so that when you create a new chat room, you can invite existing users to it by choosing from a list based on profile documents. In a more realistic application, we might limit the set of people who can read a user's profile document. For example purposes we'll pretend everyone is friends with everyone. In real life this would be fine until the invitations to chat rooms from people you don't know starts to create unacceptable amounts of noise in the system. (Having a spam problem generally means you're getting something right.)
 
-![Invite to Room](http://jchris.ic.ht/files/wiki-images/native-invite.png)
+<img src="http://jchris.ic.ht/files/wiki-images/native-invite.png" width="320px" alt="Invite to Room">
 
 The second purpose of user profile documents is to bootstrap the user in the system. The unique identifier of the profile doc is based on the email address the user authenticated with, ensuring that each user has only one profile. We'll see later when we look at sync routing how the profile document kicks off the user's initial data access.
 
@@ -47,7 +47,7 @@ Users can create chat rooms and add other users to the room. This results in the
 
 The room document is used in the mobile apps to display a list of chat rooms you can interact with. It is created by the owner on their device, and when it syncs to the cloud, it is then shared with all the other members of the room. Now the room document is on their devices, so they see it in their list of rooms, and can click to enter the room, and read and write chat messages.
 
-![List of Rooms](http://jchris.ic.ht/files/wiki-images/native-list.png)
+<img src="http://jchris.ic.ht/files/wiki-images/native-list.png" width="320px" alt="List of Rooms">
 
 There are some backend validation and routing rules associated with room documents as well. I'll summarize them here and then we'll look in more detail when we're reading server side code. Basically, only an owner can modify the title or the list of members. So when you create a room, you've always got to list yourself as an owner. If you add other owners, one of them would be able to remove you from the list of owners, but mere members don't have that capability. 
 
@@ -91,6 +91,5 @@ The reason this is all done with a function, instead of with a hard-coded schema
 ```javascript
 
 ```
-
 
 
