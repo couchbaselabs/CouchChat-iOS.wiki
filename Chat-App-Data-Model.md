@@ -88,6 +88,8 @@ Sync functions are written in JavaScript, and do three things. First of all, the
 
 The reason this is all done with a function, instead of with a hard-coded schema on the documents themselves, is flexibility. By giving developers a place to adapt to real-world data, and map it to these three kinds of results, we think we've come up with a system that will get the job done for a wide variety of multi-user interactive data applications. We're also proud of it, because at least with the apps we've tried, it offers a 10x reduction in lines of code to describe backend logic. Ten times less code means less places for bugs to hide, and overall quicker development. We know that mobile app developers want to spend their time thinking about code that runs on mobile devices -- the backend is just there to support that. So hopefully the sync function is all the backend you need. We also have APIs for apps that need more flexibility in data routing and access control, but we hope you can get the job done with a short sync function. Here's (a cleaned-up version of) the [sync function from CouchChat](https://github.com/couchbaselabs/CouchChat-iOS/blob/master/sync-gateway-config.json#L11):
 
+You don't have to grok it all at once, we'll break it up and take it piece by piece in a second.
+
 ```javascript
 function(doc, oldDoc, userCtx, secObj) {
   if (doc.channel_id) {
@@ -124,4 +126,59 @@ function(doc, oldDoc, userCtx, secObj) {
   }
 }
 ```
+
+Let's break it down into those three jobs I mentioned earlier: validation, data routing, and access grants.
+
+### Validation
+
+Look through the function source for where it calls `throw`. That's the validation. If the function throws an error, the document change is not written to Couchbase Server nor is is synced with any clients. The client that is trying to send the document to the Sync Gateway will receive an error (which is usually just dropped into the application log.)
+
+The first validation call makes sure that chat documents have a correct author attribute:
+
+```javascript
+    if (doc.type == "chat" && doc.author != userCtx.name) {
+      throw({unauthorized: "you can only sync messages you wrote"});
+    }
+```
+
+One of the arguments to the function is a user context, which has a name that we check against the document field. We also see this on the chat room documents, but they can have multiple owners, so instead we check to see if the current user's name is in that list:
+
+```javascript
+  if (doc.channel_id == doc._id) {
+    if (oldDoc && oldDoc.owners.indexOf(userCtx.name) == -1) {
+      throw({unauthorized:"you are not a channel owner"});
+    }
+    ...
+  }
+```
+
+The last validation check is for profile documents. Here we just ensure that the document id matches the user name (wouldn't want someone else updating your profile.)
+
+```javascript
+  if (doc.type == "profile") {
+    var user = doc._id.substring(doc._id.indexOf(":")+1);
+    if (userCtx.name != user) {
+      throw({unauthorized : "you can only edit your own profile, "+userCtx.name});
+    }
+```
+
+## Routing Data to Channels
+
+We've talked about channels a bit without defining them. In essence, a channel is a unit of synchronization that can contain multiple documents and be accessible to many users and groups. So in the chat app, we have channels for each chat room, but also a channel for user profiles. (I left it out of this document, but if you look at the actual implementation, you'll see there's also a channel for each user, which syncs the chat room documents for the rooms they have access to. This is needed because of a limitation in the implementation that we plan to fix, so maybe by the time you read this it's no longer necessary.)
+
+### Chat room channels
+
+We sync any document with a `channel_id` field to a channel corresponding to that id:
+
+```javascript
+  if (doc.channel_id) {
+    ...
+    // doc belongs to a channel, sync it on the channel
+    channel("ch-"+doc.channel_id);
+```
+
+Note that we don't check to see if the user has access to read from that channel. We could, because the list of channels the user can access is part of the `userCtx` object. Some apps may want to allow users to write to channels they can't read from, so if you want to restrict write access to certain channels, you'll need to add a validation check that the `channel_id` is valid for the user who is writing.
+
+Also note that we prefix our channel names with `ch-`. This gives us flexibility down the line if we want to add more kinds of documents with channel ids that should sync differently. It also prevents a wily user from saving a document with a `channel_id` of a reserved channel like `profiles` and sending it all other users.
+
 
