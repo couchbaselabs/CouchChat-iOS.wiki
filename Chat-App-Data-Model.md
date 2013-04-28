@@ -166,7 +166,7 @@ The last validation check is for profile documents. Here we just ensure that the
 
 We've talked about channels a bit without defining them. In essence, a channel is a unit of synchronization that can contain multiple documents and be accessible to many users and groups. So in the chat app, we have channels for each chat room, but also a channel for user profiles. (I left it out of this document, but if you look at the actual implementation, you'll see there's also a channel for each user, which syncs the chat room documents for the rooms they have access to. This is needed because of a limitation in the implementation that we plan to fix, so maybe by the time you read this it's no longer necessary.)
 
-### Chat room channels
+### Chat Room Channels
 
 We sync any document with a `channel_id` field to a channel corresponding to that id:
 
@@ -181,4 +181,14 @@ Note that we don't check to see if the user has access to read from that channel
 
 Also note that we prefix our channel names with `ch-`. This gives us flexibility down the line if we want to add more kinds of documents with channel ids that should sync differently. It also prevents a wily user from saving a document with a `channel_id` of a reserved channel like `profiles` and sending it all other users.
 
+The call to `channel` routes the current document to a channel. So in this case, we route all documents with a `channel_id` field to the respective channel. This means both chat messages and room definition documents.
 
+### Profile Channel
+
+There is only one other call to `channel` in the sync function. It is for the "profiles" channel. As mentioned earlier, we send all profiles to every user, so they can be used in the creation of new chat rooms. A more real world app might create instead many profile channels. So there'd be a channel like "jchris-friends" which would include just the people who've indicated that I can invite them to chat rooms. We could store the list of acceptable inviters on the profile document itself to make this easy.
+
+### If it's complicated...
+
+For more complex systems, you might end up with a background process to vet new chat room invitations. In a nutshell, this would work as a two stage process. First, you'd have the invitations to chat rooms only able to be created in a "pending" state. Imagine the current schema we have with members and owners, perhaps you'd also have a "pending-members" field. And the validation routine would allow chat room owners to add other users to "pending-members" but not to modify the "members" field. The only user able to modify the "members" list would be a "friend bot" -- that is, a daemon running on the server. It would be set up to consume a channel only of `room` documents that have a non-empty "pending-members" list. It could then cross check the pending members against other information (maybe make a query to a relational database or an LDAP system) before moving them from the "pending-members" list to the "members" list.
+
+This approach of using a background bot for more complex scenarios is likely one you'll want to use in anything but the most simple apps. This article doesn't cover it in detail, so if you have questions about this approach, [ask them on the mailing list](https://groups.google.com/forum/#!forum/mobile-couchbase).
