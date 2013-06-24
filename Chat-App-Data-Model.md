@@ -1,3 +1,5 @@
+**[API and feature documentation for the Sync Function starts here](https://github.com/couchbaselabs/sync_gateway/wiki/Channels-Access-Control-and-Data-Routing-w-Sync-Function)**
+
 Couchbase Lite was designed to simplify data management for multi-user interactive mobile applications. This includes everything from onsite insurance claims, building maintenance, and flight planning apps for airline pilots, to social gaming, festival schedules, and life-logging apps. Perhaps the simplest example of a multi-user interactive application is group messaging.
 
 This article is a tour of the CouchChat application for Couchbase Lite. We'll focus on the native iPhone version, but also take a quick look at the HTML5 PhoneGap version of it as well. CouchChat is a basic group messaging app with photos. Users can create "chat rooms" and invite other users to it. Once in a room, users can send messages and pictures, and see all the other messages and pictures in that room. The native and PhoneGap versions of the application interact with the same dataset, so it doesn't matter which platform users have.
