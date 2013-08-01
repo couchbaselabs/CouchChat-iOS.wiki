@@ -95,16 +95,16 @@ You don't have to grok it all at once, we'll break it up and take it piece by pi
 ```javascript
 function(doc, oldDoc, userCtx, secObj) {
   if (doc.channel_id) {
-    if (doc.type == "chat" && doc.author != userCtx.name) {
-      throw({unauthorized: "you can only sync messages you wrote"});
+    if (doc.type == "chat") {
+      requireUser(doc.author);
     }
     // doc belongs to a channel, sync it on the channel
     channel("ch-"+doc.channel_id);
     // this document describes a channel
     if (doc.channel_id == doc._id) {
       // magic document, treat it carefully
-      if (oldDoc && oldDoc.owners.indexOf(userCtx.name) == -1) {
-        throw({unauthorized:"you are not a channel owner"});
+      if (oldDoc) {
+        requireUser(oldDoc.owners);
       }
       if (!Array.isArray(doc.owners)) {
         throw({forbidden : "owners must be an array"})
@@ -121,9 +121,7 @@ function(doc, oldDoc, userCtx, secObj) {
   if (doc.type == "profile") {
     channel("profiles");
     var user = doc._id.substring(doc._id.indexOf(":")+1);
-    if (userCtx.name != user) {
-      throw({unauthorized : "you can only edit your own profile, "+userCtx.name});
-    }
+    requireUser(user);
     access(user, "profiles");
   }
 }
@@ -138,8 +136,8 @@ Look through the function source for where it calls `throw`. That's the validati
 The first validation call makes sure that chat documents have a correct author attribute:
 
 ```javascript
-    if (doc.type == "chat" && doc.author != userCtx.name) {
-      throw({unauthorized: "you can only sync messages you wrote"});
+    if (doc.type == "chat") {
+      requireUser(doc.author);
     }
 ```
 
@@ -147,8 +145,8 @@ One of the arguments to the function is a user context, which has a name that we
 
 ```javascript
   if (doc.channel_id == doc._id) {
-    if (oldDoc && oldDoc.owners.indexOf(userCtx.name) == -1) {
-      throw({unauthorized:"you are not a channel owner"});
+    if (oldDoc) {
+      requireUser(oldDoc.owners)
     }
     ...
   }
@@ -159,9 +157,7 @@ The last validation check is for profile documents. Here we just ensure that the
 ```javascript
   if (doc.type == "profile") {
     var user = doc._id.substring(doc._id.indexOf(":")+1);
-    if (userCtx.name != user) {
-      throw({unauthorized : "you can only edit your own profile, "+userCtx.name});
-    }
+    requireUser(user)
 ```
 
 ## Routing Data to Channels
