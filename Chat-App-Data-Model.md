@@ -63,7 +63,7 @@ Here is an example chat document:
 
     {
       _id: "DDB00A7C-936F-498A-876F-4C6F5E5756DE"
-      author: "grampz@gmail.com"
+      author: "gpc@gmail.com"
       channel_id: "F2194E83-049A-4ADD-9F6A-79AB8FBA5F3C"
       created_at: "2013-04-11T11:34:39.876Z"
       markdown: "Hello"
